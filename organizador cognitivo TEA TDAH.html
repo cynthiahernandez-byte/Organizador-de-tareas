@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizador de Carga Cognitiva</title>
+    <!-- Tailwind CSS para el diseño visual -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para iconografía accesible -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        // Configuración de colores suaves (Baja sobreestimulación)
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'neuro-bg': '#f8fafc',
+                        'neuro-card': '#ffffff',
+                        'neuro-primary': '#6366f1',
+                        'neuro-primary-hover': '#4f46e5',
+                        'neuro-success': '#10b981',
+                        'neuro-todo': '#e2e8f0',
+                        'neuro-doing': '#fef08a',
+                        'neuro-done': '#bbf7d0',
+                        // Colores modo oscuro/sensorial
+                        'dark-bg': '#1e293b',
+                        'dark-card': '#334155',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Transiciones suaves para reducir el estrés visual */
+        body { transition: background-color 0.3s ease, color 0.3s ease; }
+        .task-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .task-card:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .progress-bar { transition: width 0.4s ease-in-out; }
+        
+        /* Estilos de scrollbar suaves */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    </style>
+</head>
+<body class="bg-neuro-bg dark:bg-dark-bg text-slate-800 dark:text-slate-200 font-sans min-h-screen flex flex-col">
+
+    <!-- Encabezado -->
+    <header class="bg-white dark:bg-dark-card shadow-sm p-4 sticky top-0 z-10 transition-colors">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i data-lucide="brain-circuit" class="text-neuro-primary w-8 h-8"></i>
+                <h1 class="text-xl font-bold text-slate-700 dark:text-slate-100">Espacio de Enfoque Universitario</h1>
+            </div>
+            <button id="btn-theme" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" aria-label="Cambiar tema sensorial">
+                <i data-lucide="moon" id="theme-icon" class="w-5 h-5 text-slate-600 dark:text-slate-300"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Panel Izquierdo: Herramientas Cognitivas -->
+        <aside class="lg:col-span-1 flex flex-col gap-6">
+            
+            <!-- Temporizador Pomodoro -->
+            <section class="bg-neuro-card dark:bg-dark-card rounded-xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 text-center transition-colors">
+                <h2 class="text-lg font-semibold mb-4 flex items-center justify-center gap-2 dark:text-slate-100">
+                    <i data-lucide="timer" class="w-5 h-5"></i> Temporizador
+                </h2>
+                
+                <div class="flex justify-center gap-2 mb-4">
+                    <button id="btn-pomodoro" class="px-3 py-1 text-sm rounded-full bg-neuro-primary text-white font-medium transition-colors">Trabajo</button>
+                    <button id="btn-break" class="px-3 py-1 text-sm rounded-full bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-500 transition-colors">Pausa</button>
+                </div>
+
+                <div id="timer-display" class="text-5xl font-mono font-bold text-slate-800 dark:text-white mb-6">
+                    25:00
+                </div>
+
+                <div class="flex justify-center gap-3">
+                    <button id="btn-timer-toggle" class="bg-neuro-primary hover:bg-neuro-primary-hover text-white p-3 rounded-full shadow-md transition-transform active:scale-95 flex items-center justify-center" aria-label="Iniciar o pausar">
+                        <i data-lucide="play" id="icon-timer-toggle" class="w-6 h-6 fill-current"></i>
+                    </button>
+                    <button id="btn-timer-reset" class="bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 text-slate-700 dark:text-slate-200 p-3 rounded-full transition-transform active:scale-95 flex items-center justify-center" aria-label="Reiniciar">
+                        <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Agregar Nueva Tarea -->
+            <section class="bg-neuro-card dark:bg-dark-card rounded-xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 dark:text-slate-100">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i> Nueva Tarea Principal
+                </h2>
+                <form id="form-add-task" class="flex flex-col gap-3">
+                    <input type="text" id="input-task-title" placeholder="Ej. Ensayo de Metodología..." class="w-full px-4 py-2 border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-neuro-primary focus:border-transparent transition-all" required>
+                    <button type="submit" class="w-full bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-medium py-2 rounded-lg transition-colors flex justify-center items-center gap-2">
+                        <span>Añadir Tarea</span>
+                    </button>
+                </form>
+            </section>
+            
+            <div class="text-xs text-slate-500 dark:text-slate-400 text-center mt-auto bg-blue-50 dark:bg-slate-800 p-4 rounded-lg border border-blue-100 dark:border-slate-700">
+                <p><strong>Tip cognitivo:</strong> Divide los proyectos grandes en "micro-tareas" más pequeñas para reducir la ansiedad de comenzar.</p>
+            </div>
+        </aside>
+
+        <!-- Panel Derecho: Tablero Kanban (Rutinas Visuales) -->
+        <section class="lg:col-span-3 flex flex-col h-full">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 h-full">
+                
+                <!-- Columna: Por Hacer -->
+                <div class="bg-slate-50/80 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-200 dark:border-slate-700 flex flex-col">
+                    <h3 class="font-semibold text-slate-700 dark:text-slate-200 mb-4 px-2 flex justify-between items-center">
+                        <span>Por Hacer</span>
+                        <span id="count-todo" class="bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs px-2 py-1 rounded-full">0</span>
+                    </h3>
+                    <div id="col-todo" class="flex-grow space-y-3 overflow-y-auto pb-4"></div>
+                </div>
+
+                <!-- Columna: En Progreso -->
+                <div class="bg-yellow-50/80 dark:bg-yellow-900/10 rounded-xl p-4 border border-yellow-200 dark:border-yellow-900/50 flex flex-col">
+                    <h3 class="font-semibold text-yellow-800 dark:text-yellow-500 mb-4 px-2 flex justify-between items-center">
+                        <span>En Progreso</span>
+                        <span id="count-doing" class="bg-yellow-200 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-400 text-xs px-2 py-1 rounded-full">0</span>
+                    </h3>
+                    <div id="col-doing" class="flex-grow space-y-3 overflow-y-auto pb-4"></div>
+                </div>
+
+                <!-- Columna: Completado -->
+                <div class="bg-green-50/80 dark:bg-green-900/10 rounded-xl p-4 border border-green-200 dark:border-green-900/50 flex flex-col">
+                    <h3 class="font-semibold text-green-800 dark:text-green-500 mb-4 px-2 flex justify-between items-center">
+                        <span>Completado</span>
+                        <span id="count-done" class="bg-green-200 dark:bg-green-900 text-green-800 dark:text-green-400 text-xs px-2 py-1 rounded-full">0</span>
+                    </h3>
+                    <div id="col-done" class="flex-grow space-y-3 overflow-y-auto pb-4"></div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- ESTADO DE LA APLICACIÓN ---
+        let tasks = JSON.parse(localStorage.getItem('neuroTasks')) || [];
+        let isDarkMode = localStorage.getItem('neuroTheme') === 'dark';
+
+        // Aplicar tema inicial
+        if (isDarkMode) document.documentElement.classList.add('dark');
+
+        // --- LÓGICA DEL TEMA SENSORIAL ---
+        const btnTheme = document.getElementById('btn-theme');
+        btnTheme.addEventListener('click', () => {
+            isDarkMode = !isDarkMode;
+            if (isDarkMode) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('neuroTheme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('neuroTheme', 'light');
+            }
+            renderBoard(); // Re-render for icon changes if needed
+        });
+
+        // --- LÓGICA DEL TEMPORIZADOR POMODORO ---
+        let timerInterval;
+        const WORK_TIME = 25 * 60;
+        const BREAK_TIME = 5 * 60;
+        let timeLeft = WORK_TIME;
+        let isRunning = false;
+        let isWorkMode = true;
+
+        const display = document.getElementById('timer-display');
+        const btnToggle = document.getElementById('btn-timer-toggle');
+        const iconToggle = document.getElementById('icon-timer-toggle');
+        const btnReset = document.getElementById('btn-timer-reset');
+        const btnPomodoro = document.getElementById('btn-pomodoro');
+        const btnBreak = document.getElementById('btn-break');
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            display.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.title = isRunning ? `(${display.textContent}) Organizador` : "Organizador de Carga Cognitiva";
+        }
+
+        // Sonido suave nativo para alertas (sin sobresaltos)
+        function playGentleChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                osc.type = 'sine';
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                // Tono suave C5 a C6
+                osc.frequency.setValueAtTime(523.25, ctx.currentTime); 
+                
+                // Envolvente de sonido (Fade in y fade out suave)
+                gain.gain.setValueAtTime(0, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.1); // No muy fuerte
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 2);
+                
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 2);
+            } catch (e) {
+                console.log("Audio API no soportada en este navegador.");
+            }
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                iconToggle.setAttribute('data-lucide', 'play');
+                btnToggle.classList.replace('bg-amber-500', 'bg-neuro-primary');
+                btnToggle.classList.replace('hover:bg-amber-600', 'hover:bg-neuro-primary-hover');
+            } else {
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        playGentleChime();
+                        isRunning = false;
+                        iconToggle.setAttribute('data-lucide', 'play');
+                        // Auto-cambio sugerido visualmente
+                        if(isWorkMode) setMode(false);
+                        else setMode(true);
+                    }
+                }, 1000);
+                iconToggle.setAttribute('data-lucide', 'pause');
+                // Color ambar al estar activo para diferenciar estado
+                btnToggle.classList.replace('bg-neuro-primary', 'bg-amber-500');
+                btnToggle.classList.replace('hover:bg-neuro-primary-hover', 'hover:bg-amber-600');
+            }
+            isRunning = !isRunning;
+            lucide.createIcons();
+        }
+
+        function setMode(work) {
+            isWorkMode = work;
+            clearInterval(timerInterval);
+            isRunning = false;
+            timeLeft = work ? WORK_TIME : BREAK_TIME;
+            
+            iconToggle.setAttribute('data-lucide', 'play');
+            btnToggle.classList.replace('bg-amber-500', 'bg-neuro-primary');
+            btnToggle.classList.replace('hover:bg-amber-600', 'hover:bg-neuro-primary-hover');
+            
+            if (work) {
+                btnPomodoro.className = "px-3 py-1 text-sm rounded-full bg-neuro-primary text-white font-medium transition-colors";
+                btnBreak.className = "px-3 py-1 text-sm rounded-full bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-200 hover:bg-slate-300 transition-colors";
+            } else {
+                btnBreak.className = "px-3 py-1 text-sm rounded-full bg-neuro-success text-white font-medium transition-colors";
+                btnPomodoro.className = "px-3 py-1 text-sm rounded-full bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-200 hover:bg-slate-300 transition-colors";
+            }
+            updateDisplay();
+            lucide.createIcons();
+        }
+
+        btnToggle.addEventListener('click', toggleTimer);
+        btnReset.addEventListener('click', () => setMode(isWorkMode));
+        btnPomodoro.addEventListener('click', () => setMode(true));
+        btnBreak.addEventListener('click', () => setMode(false));
+
+        // --- LÓGICA DEL TABLERO KANBAN ---
+
+        const formAddTask = document.getElementById('form-add-task');
+        const inputTaskTitle = document.getElementById('input-task-title');
+
+        function saveTasks() {
+            localStorage.setItem('neuroTasks', JSON.stringify(tasks));
+            renderBoard();
+        }
+
+        formAddTask.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = inputTaskTitle.value.trim();
+            if (title) {
+                tasks.push({
+                    id: Date.now().toString(),
+                    title: title,
+                    status: 'todo',
+                    subtasks: []
+                });
+                inputTaskTitle.value = '';
+                saveTasks();
+            }
+        });
+
+        // Crear elemento HTML para una tarea
+        function createTaskElement(task) {
+            const card = document.createElement('div');
+            card.className = 'task-card bg-white dark:bg-slate-700 p-4 rounded-lg shadow-sm border border-slate-100 dark:border-slate-600 flex flex-col gap-3';
+            
+            // Calculo de progreso
+            const totalSubs = task.subtasks.length;
+            const completedSubs = task.subtasks.filter(s => s.completed).length;
+            const progress = totalSubs === 0 ? 0 : Math.round((completedSubs / totalSubs) * 100);
+
+            // Título y botón eliminar
+            let html = `
+                <div class="flex justify-between items-start gap-2">
+                    <h4 class="font-medium text-slate-800 dark:text-slate-100 leading-tight">${task.title}</h4>
+                    <button onclick="deleteTask('${task.id}')" class="text-slate-400 hover:text-red-500 transition-colors" aria-label="Eliminar tarea">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+
+            // Barra de progreso visual (Vital para TDAH)
+            if (totalSubs > 0) {
+                html += `
+                    <div class="w-full bg-slate-100 dark:bg-slate-600 rounded-full h-2 mt-1 overflow-hidden">
+                        <div class="bg-neuro-primary progress-bar h-2 rounded-full" style="width: ${progress}%"></div>
+                    </div>
+                `;
+            }
+
+            // Lista de subtareas (Micro-tareas)
+            html += `<div class="flex flex-col gap-2 mt-2">`;
+            task.subtasks.forEach(sub => {
+                html += `
+                    <label class="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer group">
+                        <input type="checkbox" ${sub.completed ? 'checked' : ''} 
+                            onchange="toggleSubtask('${task.id}', '${sub.id}')"
+                            class="mt-0.5 w-4 h-4 text-neuro-primary rounded border-slate-300 focus:ring-neuro-primary focus:ring-2 transition-all">
+                        <span class="${sub.completed ? 'line-through text-slate-400 dark:text-slate-500' : ''} transition-all">${sub.title}</span>
+                    </label>
+                `;
+            });
+            html += `</div>`;
+
+            // Formulario para añadir subtarea
+            html += `
+                <form onsubmit="handleAddSubtask(event, '${task.id}')" class="flex gap-2 mt-1">
+                    <input type="text" placeholder="Añadir paso pequeño..." class="w-full text-sm px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded focus:outline-none focus:border-neuro-primary dark:text-slate-200" required>
+                    <button type="submit" class="bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 text-slate-700 dark:text-slate-200 p-1 rounded transition-colors" aria-label="Añadir paso">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            `;
+
+            // Botones de acción (Mover) - Preferido sobre Drag&Drop para mejor accesibilidad motriz
+            html += `<div class="flex justify-between mt-3 pt-3 border-t border-slate-100 dark:border-slate-600">`;
+            
+            if (task.status === 'todo') {
+                html += `<div class="w-full text-right"><button onclick="moveTask('${task.id}', 'doing')" class="text-xs font-medium text-neuro-primary hover:text-neuro-primary-hover flex items-center justify-end w-full gap-1">Empezar <i data-lucide="arrow-right" class="w-3 h-3"></i></button></div>`;
+            } else if (task.status === 'doing') {
+                html += `
+                    <button onclick="moveTask('${task.id}', 'todo')" class="text-xs font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 flex items-center gap-1"><i data-lucide="arrow-left" class="w-3 h-3"></i> Pausar</button>
+                    <button onclick="moveTask('${task.id}', 'done')" class="text-xs font-medium text-neuro-success hover:text-green-600 flex items-center gap-1">Completar <i data-lucide="check" class="w-3 h-3"></i></button>
+                `;
+            } else if (task.status === 'done') {
+                html += `<button onclick="moveTask('${task.id}', 'doing')" class="text-xs font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reabrir</button>`;
+            }
+            
+            html += `</div>`;
+
+            card.innerHTML = html;
+            return card;
+        }
+
+        // Funciones de modificación de tareas expuestas globalmente para los eventos inline
+        window.deleteTask = (taskId) => {
+            tasks = tasks.filter(t => t.id !== taskId);
+            saveTasks();
+        };
+
+        window.moveTask = (taskId, newStatus) => {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.status = newStatus;
+                saveTasks();
+            }
+        };
+
+        window.handleAddSubtask = (event, taskId) => {
+            event.preventDefault();
+            const input = event.target.querySelector('input');
+            const title = input.value.trim();
+            if (title) {
+                const task = tasks.find(t => t.id === taskId);
+                task.subtasks.push({
+                    id: Date.now().toString(),
+                    title: title,
+                    completed: false
+                });
+                saveTasks();
+            }
+        };
+
+        window.toggleSubtask = (taskId, subtaskId) => {
+            const task = tasks.find(t => t.id === taskId);
+            const subtask = task.subtasks.find(s => s.id === subtaskId);
+            subtask.completed = !subtask.completed;
+            saveTasks();
+        };
+
+        // Renderizar todo el tablero
+        function renderBoard() {
+            const cols = {
+                todo: document.getElementById('col-todo'),
+                doing: document.getElementById('col-doing'),
+                done: document.getElementById('col-done')
+            };
+            
+            const counts = { todo: 0, doing: 0, done: 0 };
+
+            // Limpiar columnas
+            Object.values(cols).forEach(col => col.innerHTML = '');
+
+            // Poblar columnas
+            tasks.forEach(task => {
+                if (cols[task.status]) {
+                    cols[task.status].appendChild(createTaskElement(task));
+                    counts[task.status]++;
+                }
+            });
+
+            // Actualizar contadores
+            document.getElementById('count-todo').textContent = counts.todo;
+            document.getElementById('count-doing').textContent = counts.doing;
+            document.getElementById('count-done').textContent = counts.done;
+
+            // Refrescar iconos inyectados dinámicamente
+            lucide.createIcons();
+        }
+
+        // Inicialización
+        updateDisplay();
+        renderBoard();
+
+    </script>
+</body>
+</html>
